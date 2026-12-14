@@ -12,6 +12,7 @@ import (
 	"log"
 	"mime"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -106,12 +107,17 @@ func parseChartAssetRequest(path string) (chartAssetRequest, error) {
 	}, nil
 }
 
-func serveChartFile(root string) http.HandlerFunc {
+func serveChartFile(root, cdnBaseURL string) http.HandlerFunc {
 	chartsDir := filepath.Join(root, "charts")
 	return func(w http.ResponseWriter, r *http.Request) {
 		req, err := parseChartAssetRequest(r.URL.Path)
 		if err != nil {
 			http.NotFound(w, r)
+			return
+		}
+
+		if cdnBaseURL != "" {
+			redirectChartFile(w, r, chartsDir, req, cdnBaseURL)
 			return
 		}
 
@@ -132,6 +138,44 @@ func serveChartFile(root string) http.HandlerFunc {
 			http.NotFound(w, r)
 		}
 	}
+}
+
+func redirectChartFile(w http.ResponseWriter, r *http.Request, chartsDir string, req chartAssetRequest, cdnBaseURL string) {
+	var candidates []string
+	var filename string
+	switch req.asset {
+	case "chart":
+		candidates = []string{"maidata.txt"}
+		filename = "" // chart不允许在本地不存在时fallback
+	case "track":
+		candidates = []string{"track.mp3"}
+		filename = "track.mp3"
+	case "image":
+		candidates = []string{"bg.jpg", "bg.png"}
+		filename = "bg.png"
+	case "video":
+		candidates = []string{"bg.mp4", "pv.mp4"}
+		filename = "pv.mp4"
+	default:
+		http.NotFound(w, r)
+		return
+	}
+
+	assetPath, err := firstExistingPath(chartsDir, req.folder, candidates)
+	if err == nil {
+		filename = filepath.Base(assetPath)
+	} else if filename == "" {
+		http.NotFound(w, r)
+		return
+	}
+
+	target, err := url.JoinPath(cdnBaseURL, filepath.ToSlash(req.folder), filename)
+	if err != nil {
+		http.Error(w, "failed to build CDN URL", http.StatusInternalServerError)
+		return
+	}
+	log.Printf("redirect path=%s", r.URL.RequestURI())
+	http.Redirect(w, r, target, http.StatusFound)
 }
 
 func parseFullImageQuery(values map[string][]string) bool {

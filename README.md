@@ -1,3 +1,19 @@
+# Majdata Provider 修改版 - 将静态资源改为302重定向到指定地址，适配CDN场景
+基于 [Majdata Provider](https://github.com/TeamMajdata/MajdataProvider) 修改而来，修改只有：
+- 不再从服务器运行的本机分发谱面、封面图、音频、视频等资源，而改为302到指定的URL下。
+  - 主要适配于服务器本体是小水管/按流量计费的情况，把大的资源都托管到云对象存储/CDN上。
+
+## 使用方法
+1. 服务器本机仍需要放置charts目录，格式[与原版相同](#-add-your-charts-放入你的谱面)。
+2. 将`charts`目录上传到实际托管资源的位置，如CDN/云对象存储等。保持与本地相同的目录结构。
+3. **（可选：）** 你可以选择运行`clean_charts.sh`，删除谱面下的`track.mp3`/`bg.png`/`pv.mp4`，以节省服务器本机的磁盘空间。（这些内容只需要302的目标侧可访问即可，Go服务端本地不需要用到这些）
+   - 注意！请务必先完成上一步、上传好后再操作。这些文件只是本机用不到，但CDN侧显然是需要能访问到的。**数据无价，任何删除操作都请谨慎，操作前建议备份！**
+4. 配置环境变量：`CHART_CDN_BASE_URL`=你的CDN根地址，此外都按[原版的方法](#-run-the-provider-运行服务)，正常运行、部署即可。
+
+---
+> 以下为项目原始README
+---
+
 # Majdata Provider
 
 > This implementation is based on the official Online Server API Guide:  
