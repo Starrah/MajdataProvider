@@ -15,6 +15,10 @@ import (
 )
 
 func buildManifest(root string) error {
+	aliasIndex, err := loadMusicAliases(filepath.Join(root, "music-data.json"))
+	if err != nil {
+		return err
+	}
 	chartsDir := filepath.Join(root, "charts")
 	info, err := os.Stat(chartsDir)
 	if err != nil {
@@ -98,6 +102,10 @@ func buildManifest(root string) error {
 			}
 			parsed.ID = chartIDForFolder(folder)
 			parsed.Description = ""
+			if aliasIndex != nil {
+				tags := aliasIndex.lookup(parsed.Title, parsed.Artist)
+				parsed.Tags = &tags
+			}
 			parsed.Timestamp = info.ModTime().Format(time.RFC3339Nano)
 			sum := md5.Sum(data)
 			parsed.Hash = base64.StdEncoding.EncodeToString(sum[:])

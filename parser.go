@@ -15,6 +15,7 @@ type ParsedChart struct {
 	Timestamp   string    `json:"timestamp"`
 	Hash        string    `json:"hash"`
 	Levels      []*string `json:"levels"`
+	Tags        *[]string `json:"tags,omitempty"`
 }
 
 func parseMaidata(data []byte) (ParsedChart, error) {
