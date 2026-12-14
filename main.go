@@ -28,7 +28,10 @@ func main() {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/maichart/list", serveChartList("."))
 	mux.HandleFunc("/api/maichart/", serveChartFile(".", cdnBaseURL))
-	addr := ":8080"
+	addr := strings.TrimSpace(os.Getenv("ADDR"))
+	if addr == "" {
+		addr = ":8080"
+	}
 	log.Printf("startup addr=%s", addr)
 	if err := http.ListenAndServe(addr, mux); err != nil {
 		log.Printf("startup_error err=%v", err)
